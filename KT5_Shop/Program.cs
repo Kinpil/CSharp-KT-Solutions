@@ -4,13 +4,11 @@ using System.Linq;
 
 namespace KT5
 {
-    // Перечисление статусов заказа
     public enum OrderStatus { Draft, Confirmed, Shipped, Cancelled }
 
-    // 1. Класс Товара
     public class Product
     {
-        public Guid Id { get; init; } = Guid.NewGuid(); // Генерируется один раз при создании
+        public Guid Id { get; init; } = Guid.NewGuid();
         
         private string _name;
         public string Name
@@ -24,11 +22,10 @@ namespace KT5
             }
         }
 
-        public decimal Price { get; private set; } // Изменяется только через метод
-        public int Stock { get; private set; }     // Изменяется только через методы
+        public decimal Price { get; private set; }
+        public int Stock { get; private set; }     
         public string Category { get; init; } = "General";
         
-        // Вычисляемое свойство (без поля)
         public bool IsAvailable => Stock > 0;
 
         public Product(string name, decimal price, int initialStock)
@@ -53,17 +50,16 @@ namespace KT5
         public bool TryReserve(int qty)
         {
             if (qty <= 0 || qty > Stock) 
-                return false; // Не хватает остатка (или некорректное число)
+                return false; 
             
-            Stock -= qty; // Резервируем (уменьшаем)
+            Stock -= qty;
             return true;
         }
     }
 
-    // 2. Класс Позиции заказа
     public class OrderItem
     {
-        public Product Product { get; init; } // Задается только при создании
+        public Product Product { get; init; }
 
         private int _quantity;
         public int Quantity
@@ -76,7 +72,6 @@ namespace KT5
             }
         }
 
-        // Вычисляемое свойство
         public decimal Subtotal => Product.Price * Quantity;
 
         public OrderItem(Product product, int quantity)
@@ -86,18 +81,15 @@ namespace KT5
         }
     }
 
-    // 3. Класс Заказа
     public class Order
     {
         public string Number { get; init; }
         public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
         public OrderStatus Status { get; private set; } = OrderStatus.Draft;
 
-        // Используем List внутри, но наружу отдаем только для чтения
         private readonly List<OrderItem> _items = new List<OrderItem>();
         public IReadOnlyList<OrderItem> Items => _items;
 
-        // Поле для кэша ленивого свойства
         private string? _cachedSummary;
 
         public Order(string number)
@@ -110,17 +102,15 @@ namespace KT5
             if (Status != OrderStatus.Draft)
                 throw new InvalidOperationException("Добавлять товары можно только в статусе Draft.");
 
-            // Пытаемся зарезервировать. Если не вышло — бросаем исключение
             if (!item.Product.TryReserve(item.Quantity))
             {
                 throw new InvalidOperationException($"Недостаточно товара '{item.Product.Name}' на складе.");
             }
 
             _items.Add(item);
-            _cachedSummary = null; // Сбрасываем кэш Summary, т.к. состав изменился!
+            _cachedSummary = null; // сбрасываем кэш, так как состав изменился
         }
 
-        // --- Управление статусами (Конечный автомат) ---
         public void Confirm()
         {
             if (Status != OrderStatus.Draft) 
@@ -145,10 +135,8 @@ namespace KT5
             _cachedSummary = null;
         }
 
-        // Вычисляемое свойство (сумма всех позиций)
         public decimal Total => _items.Sum(i => i.Subtotal);
 
-        // Ленивое свойство с кэшированием
         public string Summary
         {
             get
@@ -162,43 +150,38 @@ namespace KT5
         }
     }
 
-    // ==========================================
-    // ДЕМОНСТРАЦИЯ В MAIN (по заданию)
-    // ==========================================
     class Program
     {
         static void Main()
         {
-            Console.WriteLine("1. Создаем товары:");
+            Console.WriteLine("Создаем товары:");
             Product p1 = new Product("Ноутбук", 1500.50m, 10);
             Product p2 = new Product("Мышь", 25.00m, 5);
             Console.WriteLine($" - {p1.Name} (Остаток: {p1.Stock})");
             Console.WriteLine($" - {p2.Name} (Остаток: {p2.Stock})\n");
 
-            Console.WriteLine("2. Создаем заказ Draft и добавляем позиции:");
+            Console.WriteLine("Создаем заказ и добавляем позиции:");
             Order order = new Order("ORD-001");
-            order.AddItem(new OrderItem(p1, 2)); // Забрали 2 ноутбука
-            order.AddItem(new OrderItem(p2, 3)); // Забрали 3 мыши
-            Console.WriteLine($"Остаток Ноутбуков после добавления: {p1.Stock}");
-            Console.WriteLine($"Остаток Мышей после добавления: {p2.Stock}\n");
+            order.AddItem(new OrderItem(p1, 2));
+            order.AddItem(new OrderItem(p2, 3));
+            Console.WriteLine($"Остаток Ноутбуков: {p1.Stock}");
+            Console.WriteLine($"Остаток Мышей: {p2.Stock}\n");
 
-            Console.WriteLine("3. Выводим Total и Summary:");
             Console.WriteLine($"Total: {order.Total}");
             Console.WriteLine($"Summary: {order.Summary}\n");
 
-            Console.WriteLine("4. Пытаемся добавить мышь больше, чем есть на складе (осталось 2, просим 5):");
+            Console.WriteLine("Пытаемся добавить мышь больше, чем есть на складе:");
             try
             {
                 order.AddItem(new OrderItem(p2, 5));
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Поймали исключение: {ex.Message}");
-                // Проверяем, что заказ не изменился (все еще 2 позиции)
+                Console.WriteLine($"Ошибка: {ex.Message}");
                 Console.WriteLine($"Заказ не изменился, позиций: {order.Items.Count}, Summary: {order.Summary}\n");
             }
 
-            Console.WriteLine("5. Подтверждаем заказ и пытаемся добавить еще одну позицию:");
+            Console.WriteLine("Подтверждаем заказ и пытаемся добавить еще одну позицию:");
             order.Confirm();
             try
             {
@@ -206,21 +189,21 @@ namespace KT5
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Поймали исключение: {ex.Message}\n");
+                Console.WriteLine($"Ошибка: {ex.Message}\n");
             }
 
-            Console.WriteLine("6. Отгружаем заказ (Ship) и выводим финальный Summary и остатки:");
+            Console.WriteLine("Отгружаем заказ:");
             order.Ship();
             Console.WriteLine($"Финальный Summary: {order.Summary}");
             Console.WriteLine($"Остаток Ноутбуков: {p1.Stock}");
             Console.WriteLine($"Остаток Мышей: {p2.Stock}\n");
 
-            Console.WriteLine("7. Демонстрация неизменяемости (init):");
-            // Раскомментируй строки ниже, чтобы увидеть, что код не компилируется:
+            Console.WriteLine("Демонстрация неизменяемости (init):");
+            // Чтобы увидеть ошибку компиляции, нужно расскоментить строки ниже:
             // order.Number = "ORD-002";
             // order.CreatedAt = DateTime.Now;
             // p1.Id = Guid.NewGuid();
-            Console.WriteLine("Свойства с 'init' нельзя изменить после создания (код с ошибкой закомментирован).");
+            Console.WriteLine("Свойства с 'init' нельзя изменить после создания.");
         }
     }
 }
