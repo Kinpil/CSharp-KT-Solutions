@@ -118,3 +118,24 @@ namespace KT2
         }
     }
 }
+class Program
+{
+    static void Main()
+    {
+        CustomList<string> list = new CustomList<string>();
+        list.Add("Яблоко");
+        list.Add("Банан");
+        list.Add("Апельсин");
+        list.Add("Банан");
+
+        Console.WriteLine($"Количество элементов: {list.Count()}"); // 4
+        Console.WriteLine($"Индекс первого 'Банан': {list.IndexOf("Банан")}"); // 1
+        Console.WriteLine($"Индекс последнего 'Банан': {list.LastIndexOf("Банан")}"); // 3
+        
+        list.RemoveAt(0); // Удаляем "Яблоко"
+        Console.WriteLine($"После удаления по индексу, элемент 0: {list[0]}"); // Банан
+        
+        list.Remove("Апельсин"); // Удаляем по значению
+        Console.WriteLine($"Новое количество: {list.Count()}"); // 2
+    }
+}
