@@ -3,16 +3,14 @@ using System.Collections.Generic;
 
 namespace KT3
 {
-    // 1. Перечисление (enum) для редкости
     public enum Rarity
     {
-        Common,     // Обычный
-        Rare,       // Редкий
-        Special,    // Особый
-        Legendary   // Легендарный
+        Common,
+        Rare,
+        Special,
+        Legendary
     }
 
-    // 2. Класс игрового предмета
     public class GameItem
     {
         public string Name { get; set; }
@@ -26,17 +24,14 @@ namespace KT3
             Description = description;
         }
 
-        // Переопределяем ToString для удобного вывода в консоль
         public override string ToString()
         {
             return $"[{Rarity}] {Name} - {Description}";
         }
     }
 
-    // 3. Класс Инвентаря
     public class Inventory
     {
-        // Внутри используем стандартный List для хранения
         private List<GameItem> _items;
 
         public Inventory()
@@ -44,7 +39,6 @@ namespace KT3
             _items = new List<GameItem>();
         }
 
-        // Добавляет элемент в инвентарь
         public void AddItem(GameItem item)
         {
             if (item != null)
@@ -53,41 +47,37 @@ namespace KT3
             }
         }
 
-        // Удаляет 1 предмет из инвентаря и возвращает его
         public GameItem? GetItem(string name)
         {
-            // Ищем первый предмет с таким именем
             for (int i = 0; i < _items.Count; i++)
             {
                 if (_items[i].Name == name)
                 {
                     GameItem foundItem = _items[i];
-                    _items.RemoveAt(i); // Удаляем из списка
-                    return foundItem;   // Возвращаем
+                    _items.RemoveAt(i); 
+                    return foundItem;   
                 }
             }
-            return null; // Если предмет не найден (возвращаем пустоту)
+            return null; 
         }
 
-        // Удаляет ВСЕ предметы с указанным именем и возвращает их списком
         public List<GameItem> GetAllItems(string name)
         {
             List<GameItem> removedItems = new List<GameItem>();
 
-            // Проходим по списку с КОНЦА, чтобы безопасно удалять элементы
+            // Проходим с конца, чтобы не сбить индексы при удалении
             for (int i = _items.Count - 1; i >= 0; i--)
             {
                 if (_items[i].Name == name)
                 {
-                    removedItems.Add(_items[i]); // Добавляем в список на возврат
-                    _items.RemoveAt(i);          // Удаляем из инвентаря
+                    removedItems.Add(_items[i]); 
+                    _items.RemoveAt(i);          
                 }
             }
 
             return removedItems;
         }
 
-        // Возвращает количество элементов с указанным именем
         public int GetItemsCount(string name)
         {
             int count = 0;
@@ -102,7 +92,6 @@ namespace KT3
         }
     }
 
-    // 4. Тестовая программа для проверки
     class Program
     {
         static void Main()
@@ -114,17 +103,15 @@ namespace KT3
             myInventory.AddItem(new GameItem("Зелье лечения", Rarity.Common, "Восстанавливает 50 HP"));
             myInventory.AddItem(new GameItem("Экскалибур", Rarity.Legendary, "Меч короля Артура"));
 
-            Console.WriteLine($"Зелий в инвентаре: {myInventory.GetItemsCount("Зелье лечения")}"); // Должно быть 2
+            Console.WriteLine($"Зелий в инвентаре: {myInventory.GetItemsCount("Зелье лечения")}");
             
-            // Забираем одно зелье
             GameItem? potion = myInventory.GetItem("Зелье лечения");
             Console.WriteLine($"Забрали: {potion}");
-            Console.WriteLine($"Осталось зелий: {myInventory.GetItemsCount("Зелье лечения")}"); // Должно быть 1
+            Console.WriteLine($"Осталось зелий: {myInventory.GetItemsCount("Зелье лечения")}");
 
-            // Забираем все оставшиеся зелья
             List<GameItem> allPotions = myInventory.GetAllItems("Зелье лечения");
             Console.WriteLine($"Забрали пачкой зелий: {allPotions.Count} шт.");
-            Console.WriteLine($"Осталось зелий: {myInventory.GetItemsCount("Зелье лечения")}"); // Должно быть 0
+            Console.WriteLine($"Осталось зелий: {myInventory.GetItemsCount("Зелье лечения")}");
             
             Console.WriteLine("Готово!");
         }
