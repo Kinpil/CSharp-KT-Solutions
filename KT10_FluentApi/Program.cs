@@ -9,9 +9,6 @@ using System.Text;
 
 namespace KT10
 {
-    // ==========================================
-    // КЛАССЫ ДЛЯ ДЕМОНСТРАЦИИ (ИЗ ПРИМЕРА)
-    // ==========================================
     public class Product
     {
         public string Article { get; set; } = string.Empty;
@@ -20,9 +17,6 @@ namespace KT10
         public string Category { get; set; } = string.Empty;
     }
 
-    // ==========================================
-    // 1. ГЛАВНЫЙ КЛАСС (Точка входа)
-    // ==========================================
     public static class TableReader
     {
         public static TableReaderBuilder<T> For<T>() where T : new()
@@ -31,9 +25,6 @@ namespace KT10
         }
     }
 
-    // ==========================================
-    // 2. ОСНОВНОЙ СТРОИТЕЛЬ (Builder)
-    // ==========================================
     public class TableReaderBuilder<T> where T : new()
     {
         internal Stream? StreamSource;
@@ -41,20 +32,15 @@ namespace KT10
         internal char DelimiterChar = ',';
         internal Encoding FileEncoding = Encoding.UTF8;
         
-        // Настройки ошибок и конфликтов
         internal ErrorStrategy ErrorStrategy = ErrorStrategy.SkipInvalidRows;
         internal Func<T, object>? ConflictKeySelector = null;
         internal ConflictStrategy ConflictStrategy = ConflictStrategy.None;
         internal Func<T, T, T>? ConflictTransformer = null;
 
-        // Списки настроек
         internal List<PropertyMapping<T>> PropertyMappings = new List<PropertyMapping<T>>();
         internal List<Func<T, string, bool>> GlobalValidations = new List<Func<T, string, bool>>();
-        
-        // Временное хранилище для текущего маппинга
-        internal PropertyMapping<T>? CurrentMapping;
 
-        // --- Методы настройки источника ---
+        // Источник данных
         public TableReaderBuilder<T> FromCsv(string path)
         {
             StreamSource = File.OpenRead(path);
@@ -85,15 +71,14 @@ namespace KT10
             return this;
         }
 
-        // --- Методы маппинга ---
+        // Настройка маппинга
         public PropertyMapping<T> Map<R>(Expression<Func<T, R>> propertySelector)
         {
-            CurrentMapping = new PropertyMapping<T>(this, propertySelector);
-            PropertyMappings.Add(CurrentMapping);
-            return new PropertyMapping<T>(this, propertySelector); // Возвращаем для цепочки
+            var mapping = new PropertyMapping<T>(this, propertySelector);
+            PropertyMappings.Add(mapping);
+            return mapping; 
         }
 
-        // Глобальная валидация (проверяет весь объект целиком)
         public TableReaderBuilder<T> Validate(Predicate<T> predicate, string errorMessage)
         {
             GlobalValidations.Add((obj, errMsg) => 
@@ -104,7 +89,6 @@ namespace KT10
             return this;
         }
 
-        // --- Методы настройки ошибок и конфликтов ---
         public ErrorConfigBuilder<T> OnErrors() => new ErrorConfigBuilder<T>(this);
         
         public ConflictConfigBuilder<T, TKey> OnConflict<TKey>(Func<T, TKey> keySelector)
@@ -113,19 +97,16 @@ namespace KT10
             return new ConflictConfigBuilder<T, TKey>(this);
         }
 
-        // ==========================================
-        // ГЛАВНЫЙ МЕТОД: Чтение и создание списка
-        // ==========================================
         public List<T> ToList()
         {
             if (StreamSource == null) throw new InvalidOperationException("Источник данных не задан.");
 
             var result = new List<T>();
-            var seenKeys = new Dictionary<object, int>(); // Для отслеживания дубликатов
+            var seenKeys = new Dictionary<object, int>(); // храним индексы для обработки дубликатов
 
             using var reader = new StreamReader(StreamSource, FileEncoding);
             
-            // Читаем заголовки (если есть)
+            // Читаем заголовки
             Dictionary<string, int>? headers = null;
             if (HasHeader)
             {
@@ -138,7 +119,6 @@ namespace KT10
                 }
             }
 
-            // Читаем строки данных
             string? line;
             while ((line = reader.ReadLine()) != null)
             {
@@ -149,12 +129,10 @@ namespace KT10
                 bool isRowValid = true;
                 string errorMsg = "";
 
-                // 1. Заполняем свойства объекта
                 foreach (var mapping in PropertyMappings)
                 {
                     int colIndex = -1;
                     
-                    // Ищем индекс колонки
                     if (mapping.ColumnName != null)
                     {
                         if (headers == null || !headers.TryGetValue(mapping.ColumnName, out colIndex))
@@ -167,10 +145,8 @@ namespace KT10
                         colIndex = mapping.ColumnIndex.Value;
                     }
 
-                    // Получаем значение ячейки
                     string cellValue = colIndex >= 0 && colIndex < cells.Length ? cells[colIndex].Trim() : "";
 
-                    // Проверка на Required
                     if (string.IsNullOrEmpty(cellValue))
                     {
                         if (mapping.IsRequired)
@@ -179,7 +155,6 @@ namespace KT10
                         }
                         else
                         {
-                            // Применяем значение по умолчанию, если есть
                             if (mapping.DefaultValue != null)
                             {
                                 mapping.PropertyInfo.SetValue(obj, mapping.DefaultValue);
@@ -188,7 +163,6 @@ namespace KT10
                         }
                     }
 
-                    // Конвертируем и записываем
                     try
                     {
                         object? convertedValue;
@@ -198,7 +172,6 @@ namespace KT10
                         }
                         else
                         {
-                            // Дефолтная конвертация (например, string в int или decimal)
                             Type targetType = Nullable.GetUnderlyingType(mapping.PropertyInfo.PropertyType) ?? mapping.PropertyInfo.PropertyType;
                             convertedValue = Convert.ChangeType(cellValue, targetType, CultureInfo.InvariantCulture);
                         }
@@ -211,7 +184,6 @@ namespace KT10
                     }
                 }
 
-                // 2. Глобальные валидации
                 if (isRowValid && GlobalValidations.Count > 0)
                 {
                     foreach (var validation in GlobalValidations)
@@ -221,18 +193,18 @@ namespace KT10
                     }
                 }
 
-                // 3. Обработка ошибок
+                // Обработка ошибок
                 if (!isRowValid)
                 {
                     if (ErrorStrategy == ErrorStrategy.ThrowOnFirstError)
                         throw new Exception($"Ошибка данных: {errorMsg}");
                     else if (ErrorStrategy == ErrorStrategy.StopOnFirstError)
-                        break; // Останавливаем чтение
+                        break; 
                     else
-                        continue; // SkipInvalidRows (по умолчанию)
+                        continue; 
                 }
 
-                // 4. Обработка дубликатов (Конфликтов)
+                // Обработка дубликатов
                 if (ConflictKeySelector != null && ConflictStrategy != ConflictStrategy.None)
                 {
                     object key = ConflictKeySelector(obj);
@@ -241,11 +213,11 @@ namespace KT10
                         switch (ConflictStrategy)
                         {
                             case ConflictStrategy.SkipExisting:
-                                continue; // Игнорируем новую строку
+                                continue; 
                             case ConflictStrategy.Fail:
                                 throw new Exception($"Дубликат ключа: {key}");
                             case ConflictStrategy.UpdateExisting:
-                                result[existingIndex] = obj; // Заменяем старый объект новым
+                                result[existingIndex] = obj; 
                                 break;
                             case ConflictStrategy.Transform:
                                 result[existingIndex] = ConflictTransformer!(result[existingIndex], obj);
@@ -268,9 +240,6 @@ namespace KT10
         }
     }
 
-    // ==========================================
-    // 3. ВСПОМОГАТЕЛЬНЫЕ КЛАССЫ (Строители для Map, Errors, Conflict)
-    // ==========================================
     public class PropertyMapping<T>
     {
         internal TableReaderBuilder<T> ParentBuilder;
@@ -284,6 +253,7 @@ namespace KT10
         public PropertyMapping(TableReaderBuilder<T> parent, LambdaExpression selector)
         {
             ParentBuilder = parent;
+            // вытаскиваем PropertyInfo из дерева выражений
             var memberExpr = selector.Body as MemberExpression;
             PropertyInfo = memberExpr?.Member as PropertyInfo ?? throw new ArgumentException("Выражение должно указывать на свойство.");
         }
@@ -294,7 +264,7 @@ namespace KT10
         public PropertyMapping<T> Default(object value) { DefaultValue = value; return this; }
         public PropertyMapping<T> Convert(Func<string, object> converter) { Converter = converter; return this; }
 
-        // Фасадные методы для возврата к основной цепочке
+        // методы для возврата в основную цепочку
         public TableReaderBuilder<T> Done() => ParentBuilder;
         public PropertyMapping<T> Map<R>(Expression<Func<T, R>> selector) => ParentBuilder.Map(selector);
         public TableReaderBuilder<T> Validate(Predicate<T> pred, string err) => ParentBuilder.Validate(pred, err);
@@ -332,24 +302,21 @@ namespace KT10
     public enum ErrorStrategy { SkipInvalidRows, StopOnFirstError, ThrowOnFirstError }
     public enum ConflictStrategy { None, SkipExisting, UpdateExisting, Transform, Fail }
 
-    // ==========================================
-    // ТЕСТОВАЯ ПРОГРАММА
-    // ==========================================
     class Program
     {
         static void Main()
         {
-            // Создаем фейковый CSV файл в памяти
+            // тестовые данные с ошибками и дубликатом
             string csvData = "Артикул;Название;Цена;Категория\n" +
                              "A01;Хлеб;50;Еда\n" +
                              "A02;Молоко;80;Еда\n" +
-                             "A03;Сыр;;Еда\n" + // Ошибка: нет цены (обязательное)
-                             "A04;Телевизор;-500;Техника\n" + // Ошибка: цена < 0 (валидация)
-                             "A02;Молоко 2;90;Еда"; // Дубликат артикула A02 (сработает UpdateExisting)
+                             "A03;Сыр;;Еда\n" + 
+                             "A04;Телевизор;-500;Техника\n" + 
+                             "A02;Молоко 2;90;Еда"; 
 
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csvData));
 
-            Console.WriteLine("--- Запуск Fluent API ---");
+            Console.WriteLine("Запуск Fluent API:");
 
             var result = TableReader
                 .For<Product>()
@@ -357,8 +324,6 @@ namespace KT10
                 .WithHeader()
                 .Delimiter(';')
                 .Encoding(Encoding.UTF8)
-
-                // Мапим свойства
                 .Map(x => x.Article)
                     .FromColumn("Артикул")
                     .Required()
@@ -372,30 +337,21 @@ namespace KT10
                 .Map(x => x.Category)
                     .FromColumn("Категория")
                     .Default("Без категории")
-
-                // Глобальная валидация
                 .Validate(
                     x => x.Price > 0,
                     "Цена должна быть больше нуля"
                 )
-
-                // Обработка ошибок
                 .OnErrors()
                     .SkipInvalidRows()
-
-                // Обработка конфликтов
                 .OnConflict(x => x.Article)
                     .UpdateExisting()
-
                 .ToList();
 
-            // Вывод результатов
-            Console.WriteLine("\n--- Результат парсинга ---");
+            Console.WriteLine("\nРезультат:");
             foreach (var product in result)
             {
                 Console.WriteLine($"Артикул: {product.Article}, Имя: {product.Name}, Цена: {product.Price}, Категория: {product.Category}");
             }
-            Console.WriteLine("\nГотово!");
         }
     }
 }
