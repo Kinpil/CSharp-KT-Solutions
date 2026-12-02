@@ -4,7 +4,6 @@ using System.Linq;
 
 namespace KT8
 {
-    // Класс для товаров (для части "в")
     public class Product
     {
         public int Id { get; set; }
@@ -18,29 +17,24 @@ namespace KT8
     {
         static void Main()
         {
-            // =======================================================
-            // ЧАСТЬ А: ЧИСЛА
-            // =======================================================
-            Console.WriteLine("=== ЧАСТЬ А: ЧИСЛА ===");
+            Console.WriteLine("Числа:");
             
-            // Генерируем 1000 чисел от -100 до 10000
             Random rnd = new Random();
             List<int> numbers = Enumerable.Range(0, 1000).Select(_ => rnd.Next(-100, 10001)).ToList();
 
-            // 1) Отобрать все четные числа
+            // четные
             var evens = numbers.Where(n => n % 2 == 0);
-            Console.WriteLine($"1) Четные числа (первые 10): {string.Join(", ", evens.Take(10))}...");
+            Console.WriteLine($"1) Четные (первые 10): {string.Join(", ", evens.Take(10))}...");
 
-            // 2) Отобрать все положительные числа, отсортированные по убыванию
+            // положительные по убыванию
             var positiveDesc = numbers.Where(n => n > 0).OrderByDescending(n => n);
             Console.WriteLine($"2) Положительные по убыванию (первые 10): {string.Join(", ", positiveDesc.Take(10))}...");
 
-            // 3) Отобрать квадраты четных и кубы нечетных (используем long, чтобы не было переполнения)
+            // квадраты четных, кубы нечетных (long, чтобы избежать переполнения)
             var squaresAndCubes = numbers.Select(n => n % 2 == 0 ? (long)n * n : (long)n * n * n);
-            Console.WriteLine($"3) Квадраты четных / кубы нечетных (первые 5): {string.Join(", ", squaresAndCubes.Take(5))}...");
+            Console.WriteLine($"3) Квадраты/кубы (первые 5): {string.Join(", ", squaresAndCubes.Take(5))}...");
 
-            // 4) Квадраты четных чисел, больше 15 и меньше 600, по возрастанию, без дублей
-            // Я применяю условие к самим квадратам (больше 15 и меньше 600), как указано в тексте
+            // квадраты четных от 15 до 600, по возрастанию, без дублей
             var specificSquares = numbers
                 .Where(n => n % 2 == 0)
                 .Select(n => n * n)
@@ -51,10 +45,7 @@ namespace KT8
             Console.WriteLine();
 
 
-            // =======================================================
-            // ЧАСТЬ Б: СЛОВА
-            // =======================================================
-            Console.WriteLine("=== ЧАСТЬ Б: СЛОВА ===");
+            Console.WriteLine("Слова:");
             
             string[] words = {
                 "Apple", "Io", "Cat", "Dog", "Sun", "Sky", "Box", "Car", "Pen", "Book", "Tree", "House", "Computer", 
@@ -70,30 +61,26 @@ namespace KT8
                 "Wind", "Cloud", "Rainbow", "Hurricane", "Tornado", "Temperature", "Atmosphere", "Precipitation", "Evaporation"
             };
 
-            // 1) Слова на букву А
+            // на букву А
             var startsWithA = words.Where(w => w.StartsWith("A", StringComparison.OrdinalIgnoreCase));
             Console.WriteLine($"1) Начинаются на 'A': {string.Join(", ", startsWithA)}");
 
-            // 2) Длиннее 5 символов, по алфавиту
+            // длиннее 5 символов, по алфавиту
             var longerThan5 = words.Where(w => w.Length > 5).OrderBy(w => w);
-            Console.WriteLine($"2) Длиннее 5 букв (по алфавиту, первые 10): {string.Join(", ", longerThan5.Take(10))}...");
+            Console.WriteLine($"2) Длиннее 5 букв (первые 10): {string.Join(", ", longerThan5.Take(10))}...");
 
-            // 3) Самое длинное слово
+            // самое длинное слово
             string longestWord = words.OrderByDescending(w => w.Length).First();
             Console.WriteLine($"3) Самое длинное слово: {longestWord}");
 
-            // 4) Слова от 3 до 7 символов
+            // от 3 до 7 символов
             var length3to7 = words.Where(w => w.Length >= 3 && w.Length <= 7);
             Console.WriteLine($"4) Слова от 3 до 7 символов (первые 15): {string.Join(", ", length3to7.Take(15))}...");
             Console.WriteLine();
 
 
-            // =======================================================
-            // ЧАСТЬ В: ТОВАРЫ (ЭЛЕКТРОНИКА)
-            // =======================================================
-            Console.WriteLine("=== ЧАСТЬ В: ТОВАРЫ ===");
+            Console.WriteLine("Товары:");
             
-            // Создаем список товаров (я вставил сюда все 100 товаров из задания)
             List<Product> products = new List<Product>
             {
                 new Product { Id = 1, Name = "iPhone 15 Pro", Category = "Electronics", Price = 999.99m, Stock = 25 },
@@ -198,19 +185,19 @@ namespace KT8
                 new Product { Id = 100, Name = "Car Vacuum", Category = "Automotive", Price = 39.99m, Stock = 35 }
             };
 
-            // 1) Продукты категории Electronics
+            // электроника
             var electronics = products.Where(p => p.Category == "Electronics");
             Console.WriteLine($"1) Электроника (первые 5): {string.Join(", ", electronics.Take(5).Select(p => p.Name))}...");
 
-            // 2) Самый дорогой продукт
+            // самый дорогой
             var mostExpensive = products.OrderByDescending(p => p.Price).First();
             Console.WriteLine($"2) Самый дорогой продукт: {mostExpensive.Name} ({mostExpensive.Price}$)");
 
-            // 3) Имена продуктов, где Stock > 0
+            // в наличии
             var inStockNames = products.Where(p => p.Stock > 0).Select(p => p.Name);
             Console.WriteLine($"3) Товары в наличии (первые 5): {string.Join(", ", inStockNames.Take(5))}...");
 
-            // 4) Сгруппировать по категории и посчитать количество
+            // группировка по категориям
             var groupedByCategory = products
                 .GroupBy(p => p.Category)
                 .Select(g => new { Category = g.Key, Count = g.Count() });
