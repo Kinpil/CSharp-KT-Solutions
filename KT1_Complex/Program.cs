@@ -2,7 +2,6 @@ using System;
 
 namespace KT1
 {
-    // Класс комплексного числа
     public class Complex
     {
         private double _real;
@@ -14,19 +13,16 @@ namespace KT1
             _imaginary = imaginary;
         }
 
-        // Оператор сложения
         public static Complex operator +(Complex c1, Complex c2)
         {
             return new Complex(c1._real + c2._real, c1._imaginary + c2._imaginary);
         }
 
-        // Оператор вычитания
         public static Complex operator -(Complex c1, Complex c2)
         {
             return new Complex(c1._real - c2._real, c1._imaginary - c2._imaginary);
         }
 
-        // Оператор умножения
         public static Complex operator *(Complex c1, Complex c2)
         {
             double realPart = c1._real * c2._real - c1._imaginary * c2._imaginary;
@@ -34,19 +30,18 @@ namespace KT1
             return new Complex(realPart, imaginaryPart);
         }
 
-        // Оператор деления
         public static Complex operator /(Complex c1, Complex c2)
         {
             double denominator = c2._real * c2._real + c2._imaginary * c2._imaginary;
             if (denominator == 0)
                 throw new DivideByZeroException("Деление на ноль невозможно.");
 
+            // (a+bi)/(c+di)
             double realPart = (c1._real * c2._real + c1._imaginary * c2._imaginary) / denominator;
             double imaginaryPart = (c1._imaginary * c2._real - c1._real * c2._imaginary) / denominator;
             return new Complex(realPart, imaginaryPart);
         }
 
-        // Оператор равенства
         public static bool operator ==(Complex c1, Complex c2)
         {
             if (ReferenceEquals(c1, c2)) return true;
@@ -54,13 +49,11 @@ namespace KT1
             return c1._real == c2._real && c1._imaginary == c2._imaginary;
         }
 
-        // Оператор неравенства
         public static bool operator !=(Complex c1, Complex c2)
         {
             return !(c1 == c2);
         }
 
-        // Переопределение ToString
         public override string ToString()
         {
             if (_imaginary >= 0)
@@ -69,7 +62,7 @@ namespace KT1
                 return $"{_real} - {Math.Abs(_imaginary)}i";
         }
 
-        // Правило хорошего тона при перегрузке == 
+        // Переопределяем, так как перегрузили ==, иначе будет предупреждение от компилятора
         public override bool Equals(object? obj)
         {
             if (obj is Complex other) return this == other;
@@ -82,7 +75,6 @@ namespace KT1
         }
     }
 
-    // Класс для проверки
     class Program
     {
         static void Main()
@@ -90,9 +82,9 @@ namespace KT1
             Complex num1 = new Complex(5, 7);
             Complex num2 = new Complex(2, 3);
 
-            Console.WriteLine($"num1 = {num1}"); 
-            Console.WriteLine($"num2 = {num2}"); 
-            Console.WriteLine($"Сложение: {num1 + num2}"); 
+            Console.WriteLine($"num1 = {num1}");
+            Console.WriteLine($"num2 = {num2}");
+            Console.WriteLine($"Сложение: {num1 + num2}");
             Console.WriteLine($"Вычитание: {num1 - num2}");
             Console.WriteLine($"Умножение: {num1 * num2}");
             Console.WriteLine($"Деление: {num1 / num2}");
