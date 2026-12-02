@@ -4,11 +4,7 @@ using System.Collections.Generic;
 
 namespace KT4
 {
-    // ==========================================
-    // 1. ОБНОВЛЕННЫЙ CustomList<T>
-    // ==========================================
-    // Ограничение where T : IComparable<T> означает, что элементы списка 
-    // можно сравнивать друг с другом (например, числа или строки).
+    // Обновленный CustomList
     public class CustomList<T> : IEnumerable<T> where T : IComparable<T>
     {
         private T[] _items;
@@ -86,12 +82,11 @@ namespace KT4
             return -1;
         }
 
-        // --- Реализация IEnumerable для вывода по порядку ---
         public IEnumerator<T> GetEnumerator()
         {
             for (int i = 0; i < _size; i++)
             {
-                yield return _items[i]; // yield return возвращает элементы по одному в цикле foreach
+                yield return _items[i]; 
             }
         }
 
@@ -99,9 +94,7 @@ namespace KT4
     }
 
 
-    // ==========================================
-    // 2. БИНАРНОЕ ДЕРЕВО ПОИСКА (BinaryTree)
-    // ==========================================
+    // Двоичное дерево поиска
     public class TreeNode<T> where T : IComparable<T>
     {
         public T Value { get; set; }
@@ -135,12 +128,12 @@ namespace KT4
             return node;
         }
 
-        // Обход дерева (вывод по порядку - от меньшего к большему)
         public IEnumerator<T> GetEnumerator()
         {
             return InOrderTraversal(_root).GetEnumerator();
         }
 
+        // Симметричный обход (левое - корень - правое) выдает элементы по порядку
         private IEnumerable<T> InOrderTraversal(TreeNode<T>? node)
         {
             if (node != null)
@@ -155,9 +148,7 @@ namespace KT4
     }
 
 
-    // ==========================================
-    // 3. КУЧА (Heap) - Мин-куча
-    // ==========================================
+    // Мин-куча
     public class Heap<T> : IEnumerable<T> where T : IComparable<T>
     {
         private List<T> _items = new List<T>();
@@ -226,10 +217,9 @@ namespace KT4
             _items[j] = temp;
         }
 
-        // Вывод по порядку для кучи означает извлечение элементов в отсортированном виде
         public IEnumerator<T> GetEnumerator()
         {
-            // Создаем копию, чтобы не ломать саму кучу при переборе
+            // Создаем копию, чтобы не менять оригинальную кучу при переборе
             Heap<T> copy = new Heap<T>();
             foreach (var item in _items) copy.Add(item);
             
@@ -243,29 +233,26 @@ namespace KT4
     }
 
 
-    // ==========================================
-    // ТЕСТОВАЯ ПРОГРАММА
-    // ==========================================
     class Program
     {
         static void Main()
         {
-            Console.WriteLine("--- CustomList ---");
+            Console.WriteLine("CustomList:");
             CustomList<int> list = new CustomList<int>();
             list.Add(5); list.Add(2); list.Add(8);
-            foreach (var item in list) Console.Write(item + " "); // 5 2 8 (в порядке добавления)
+            foreach (var item in list) Console.Write(item + " "); 
             Console.WriteLine();
 
-            Console.WriteLine("\n--- BinaryTree ---");
+            Console.WriteLine("\nBinaryTree:");
             BinaryTree<int> tree = new BinaryTree<int>();
             tree.Add(10); tree.Add(5); tree.Add(15); tree.Add(2); tree.Add(7);
-            foreach (var item in tree) Console.Write(item + " "); // 2 5 7 10 15 (отсортировано)
+            foreach (var item in tree) Console.Write(item + " "); 
             Console.WriteLine();
 
-            Console.WriteLine("\n--- Heap ---");
+            Console.WriteLine("\nHeap:");
             Heap<int> heap = new Heap<int>();
             heap.Add(10); heap.Add(5); heap.Add(15); heap.Add(2); heap.Add(7);
-            foreach (var item in heap) Console.Write(item + " "); // 2 5 7 10 15 (отсортировано)
+            foreach (var item in heap) Console.Write(item + " "); 
             Console.WriteLine();
         }
     }
