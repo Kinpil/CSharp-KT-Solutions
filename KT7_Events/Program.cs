@@ -3,15 +3,12 @@ using System.Collections.Generic;
 
 namespace KT7
 {
-    // 1. Делегат для события изменения температуры
     public delegate void TemperatureChangedHandler(int oldTemp, int newTemp);
 
-    // 2. Класс контроллера температуры (Издатель / Publisher)
     public class TemperatureController
     {
         private int _temperature;
         
-        // Событие, на которое будут подписываться
         public event TemperatureChangedHandler? TemperatureChanged;
 
         public TemperatureController(int initialTemperature)
@@ -21,31 +18,26 @@ namespace KT7
 
         public void SetTemperature(int value)
         {
-            // Если температура реально изменилась, вызываем событие
             if (_temperature != value)
             {
                 int oldTemp = _temperature;
                 _temperature = value;
                 
-                // Вызываем событие (если есть подписчики)
                 TemperatureChanged?.Invoke(oldTemp, _temperature);
             }
         }
     }
 
-    // 3. Класс Кондиционера (Подписчик)
     public class AirConditioner
     {
-        // Внутреннее состояние, чтобы не повторять сообщения
         private enum ACState { Cooling, Comfort, Heating }
         private ACState _currentState;
 
         public AirConditioner(TemperatureController controller)
         {
-            // Инициализируем начальное состояние "по умолчанию", чтобы при первом изменении сработало
+            // ставим несуществующее состояние, чтобы при первом вызове точно сработало
             _currentState = (ACState)(-1); 
             
-            // Подписываемся на событие
             controller.TemperatureChanged += OnTemperatureChanged;
         }
 
@@ -60,7 +52,6 @@ namespace KT7
             else
                 newState = ACState.Comfort;
 
-            // Если состояние изменилось (например, было Heating, стало Comfort), выводим сообщение
             if (newState != _currentState)
             {
                 _currentState = newState;
@@ -80,23 +71,20 @@ namespace KT7
         }
     }
 
-    // 4. Класс Окна (Подписчик)
     public class Window
     {
         private bool _isOpen;
 
         public Window(TemperatureController controller)
         {
-            _isOpen = false; // По умолчанию окно закрыто
+            _isOpen = false;
             controller.TemperatureChanged += OnTemperatureChanged;
         }
 
         public void OnTemperatureChanged(int oldTemp, int newTemp)
         {
-            // Логика: если >35, окно открыто, иначе закрыто
             bool shouldBeOpen = newTemp > 35;
 
-            // Реагируем только если состояние окна должно измениться
             if (shouldBeOpen != _isOpen)
             {
                 _isOpen = shouldBeOpen;
@@ -108,7 +96,6 @@ namespace KT7
         }
     }
 
-    // 5. Класс Логгера (Подписчик)
     public class Logger
     {
         public List<string> logs = new List<string>();
@@ -126,46 +113,35 @@ namespace KT7
         }
     }
 
-    // ==========================================
-    // ТЕСТОВАЯ ПРОГРАММА
-    // ==========================================
     class Program
     {
         static void Main()
         {
-            Console.WriteLine("--- Инициализация системы ---");
-            // Создаем контроллер со стартовой температурой 20
             TemperatureController controller = new TemperatureController(20);
 
-            // Создаем подписчиков и передаем им контроллер
             AirConditioner ac = new AirConditioner(controller);
             Window window = new Window(controller);
             Logger logger = new Logger(controller);
-            Console.WriteLine("------------------------------\n");
+            Console.WriteLine();
 
-            Console.WriteLine("Изменяем температуру на 26 (Жарко):");
+            Console.WriteLine("Температура 26:");
             controller.SetTemperature(26); 
-            // Ожидаем: Кондиционер вкл, Логгер пишет
             Console.WriteLine();
 
-            Console.WriteLine("Изменяем температуру на 28 (Все еще жарко, в одном диапазоне):");
+            Console.WriteLine("Температура 28 (в том же диапазоне):");
             controller.SetTemperature(28); 
-            // Ожидаем: Только Логгер пишет (Кондиционер и Окно молчат)
             Console.WriteLine();
 
-            Console.WriteLine("Изменяем температуру на 37 (Очень жарко):");
+            Console.WriteLine("Температура 37:");
             controller.SetTemperature(37); 
-            // Ожидаем: Окно открывается, Логгер пишет
             Console.WriteLine();
 
-            Console.WriteLine("Изменяем температуру на 20 (Комфорт):");
+            Console.WriteLine("Температура 20:");
             controller.SetTemperature(20); 
-            // Ожидаем: Кондиционер выключается (комфорт), Окно закрывается, Логгер пишет
             Console.WriteLine();
 
-            Console.WriteLine("Изменяем температуру на 20 (Без изменений):");
+            Console.WriteLine("Температура 20 (без изменений):");
             controller.SetTemperature(20); 
-            // Ожидаем: ТИШИНА (событие не вызывает, так как температура не изменилась)
         }
     }
 }
